@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/*
+  CampusHub design system (Tailwind CSS v4 - configured in CSS, no tailwind.config.js).
+  Look: warm paper background, deep pine green, marigold accent,
+  serif display headings over a clean sans body.
+*/
+
+/* Fonts are loaded by next/font in app/layout.tsx and exposed as CSS variables. */
+@theme inline {
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-serif, Georgia, serif;
+}
+
+@theme {
+  /* Neutrals */
+  --color-paper: #faf7f0;
+  --color-surface: #fffdf9;
+  --color-ink: #1b2420;
+  --color-muted: #66736c;
+  --color-line: #e8e1d2;
+
+  /* Primary: pine green */
+  --color-pine-50: #f0f6f2;
+  --color-pine-100: #dcebe1;
+  --color-pine-200: #b9d7c4;
+  --color-pine-300: #8dbb9f;
+  --color-pine-400: #5e9a78;
+  --color-pine-500: #3d7d5b;
+  --color-pine-600: #2c6347;
+  --color-pine-700: #234f3a;
+  --color-pine-800: #1c3f2f;
+  --color-pine-900: #163226;
+  --color-pine-950: #0c1f17;
+
+  /* Accent: marigold */
+  --color-marigold-50: #fff8e6;
+  --color-marigold-100: #ffedbf;
+  --color-marigold-200: #ffdc85;
+  --color-marigold-300: #ffc84a;
+  --color-marigold-400: #fbb320;
+  --color-marigold-500: #f09a0b;
+  --color-marigold-600: #d17706;
+  --color-marigold-700: #a85609;
+
+  /* Danger: brick red */
+  --color-brick-50: #fdf3f1;
+  --color-brick-100: #fbe2dd;
+  --color-brick-500: #d4483a;
+  --color-brick-600: #b9382b;
+  --color-brick-700: #992c21;
+
+  --shadow-card: 0 1px 2px rgb(27 36 32 / 0.04), 0 10px 28px -14px rgb(27 36 32 / 0.16);
+  --shadow-lift: 0 2px 4px rgb(27 36 32 / 0.05), 0 18px 40px -16px rgb(27 36 32 / 0.26);
+
+  /* Page-load reveal. Stagger with style={{ animationDelay: "80ms" }}. */
+  --animate-rise: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  /* Tailwind v4 borders default to the text colour; use our hairline colour instead. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  /* Tailwind v4 no longer sets these. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  dialog {
+    margin: auto;
+  }
+
+  ::selection {
+    background-color: var(--color-marigold-200);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Small uppercase label used above headings and in cards ("UPCOMING", "CATEGORY"). */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Subtle dotted texture for hero and header backgrounds. */
+@utility bg-dots {
+  background-image: radial-gradient(rgb(27 36 32 / 0.09) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
