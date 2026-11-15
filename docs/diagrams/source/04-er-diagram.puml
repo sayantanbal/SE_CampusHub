@@ -1,0 +1,129 @@
+@startuml
+title Diagram 4: Entity Relationship Diagram (Supabase Schema)
+
+hide circle
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam linetype ortho
+
+entity "profiles" as profiles {
+  * id : uuid <<PK, FK auth.users.id>>
+  --
+  full_name : text
+  email : text
+  student_id : text <<UQ>>
+  department : text
+  year : smallint
+  bio : text
+  avatar_url : text
+  role : text ('student'|'admin')
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "clubs" as clubs {
+  * id : uuid <<PK>>
+  --
+  name : text <<UQ>>
+  description : text
+  category : text
+  image_url : text
+  created_by : uuid <<FK profiles.id>>
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "club_members" as club_members {
+  * id : uuid <<PK>>
+  --
+  club_id : uuid <<FK clubs.id>>
+  user_id : uuid <<FK profiles.id>>
+  joined_at : timestamptz
+  UNIQUE(club_id, user_id)
+}
+
+entity "events" as events {
+  * id : uuid <<PK>>
+  --
+  title : text
+  description : text
+  event_date : date
+  event_time : time
+  location : text
+  organizer : text
+  capacity : integer
+  image_url : text
+  created_by : uuid <<FK profiles.id>>
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "event_registrations" as event_registrations {
+  * id : uuid <<PK>>
+  --
+  event_id : uuid <<FK events.id>>
+  user_id : uuid <<FK profiles.id>>
+  registered_at : timestamptz
+  UNIQUE(event_id, user_id)
+}
+
+entity "announcements" as announcements {
+  * id : uuid <<PK>>
+  --
+  title : text
+  content : text
+  category : text
+  author_id : uuid <<FK profiles.id>>
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+entity "resources" as resources {
+  * id : uuid <<PK>>
+  --
+  title : text
+  description : text
+  subject : text
+  file_path : text <<UQ>>
+  file_name : text
+  file_size : bigint
+  file_type : text
+  uploaded_by : uuid <<FK profiles.id>>
+  created_at : timestamptz
+}
+
+entity "comments" as comments {
+  * id : uuid <<PK>>
+  --
+  content : text
+  author_id : uuid <<FK profiles.id>>
+  club_id : uuid <<FK clubs.id, nullable>>
+  event_id : uuid <<FK events.id, nullable>>
+  created_at : timestamptz
+  CHECK(num_nonnulls(club_id,event_id)=1)
+}
+
+profiles ||--o{ clubs : created_by
+profiles ||--o{ events : created_by
+profiles ||--o{ announcements : author_id
+profiles ||--o{ resources : uploaded_by
+profiles ||--o{ club_members : user_id
+profiles ||--o{ event_registrations : user_id
+profiles ||--o{ comments : author_id
+
+clubs ||--o{ club_members : club_id
+events ||--o{ event_registrations : event_id
+clubs ||--o{ comments : club_id
+events ||--o{ comments : event_id
+
+note bottom of club_members
+Many-to-many bridge between profiles and clubs.
+end note
+
+note bottom of event_registrations
+Many-to-many bridge between profiles and events.
+Trigger check_event_capacity prevents overbooking.
+end note
+
+@enduml

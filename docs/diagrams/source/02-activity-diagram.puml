@@ -1,0 +1,98 @@
+@startuml
+title Diagram 2: Activity Diagram (Student Event Registration Workflow)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+start
+
+partition "Student" {
+  :Open CampusHub;
+}
+
+partition "CampusHub System" {
+  :Check session\n(requireUser/getCurrentUser);
+}
+
+if (Authenticated?) then (No)
+  partition "CampusHub System" {
+    :Redirect to /login;
+  }
+  stop
+else (Yes)
+endif
+
+partition "Student" {
+  :Navigate to /events;
+  :Select an event;
+}
+
+partition "CampusHub System" {
+  :Open /events/[id] details;
+  :Submit Register action\n(registerForEvent);
+  :Validate eventId;
+}
+
+if (Valid eventId?) then (No)
+  partition "CampusHub System" {
+    :Return "Invalid event";
+  }
+  stop
+else (Yes)
+endif
+
+partition "Supabase Database" {
+  :Fetch event (events table);
+}
+
+partition "CampusHub System" {
+  :Check event exists and date validity;
+}
+if (Event exists and date not past?) then (No)
+  partition "CampusHub System" {
+    :Return failure\n(event missing/past);
+  }
+  stop
+else (Yes)
+endif
+
+partition "Supabase Database" {
+  :Insert into event_registrations\n(event_id, user_id);
+}
+
+if (Unique constraint violation?) then (Yes)
+  partition "CampusHub System" {
+    :Return "Already registered";
+  }
+  stop
+else (No)
+endif
+
+if (EVENT_FULL trigger error?) then (Yes)
+  partition "CampusHub System" {
+    :Return "Event full";
+  }
+  stop
+else (No)
+endif
+
+if (Any DB/validation error?) then (Yes)
+  partition "CampusHub System" {
+    :Return generic failure;
+  }
+  stop
+else (No)
+endif
+
+partition "CampusHub System" {
+  :Revalidate pages\n(/events, /events/{id}, /dashboard);
+  :Return success message;
+}
+
+partition "Student" {
+  :UI shows "You're registered"\nand updated seat state;
+}
+stop
+
+@enduml

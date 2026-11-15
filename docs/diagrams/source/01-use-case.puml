@@ -1,0 +1,92 @@
+@startuml
+title Diagram 1: CampusHub Use Case Diagram
+left to right direction
+
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam actorStyle awesome
+
+actor Student
+actor Administrator
+Administrator --|> Student
+
+rectangle "CampusHub System" {
+  usecase "Register" as UC_Register
+  usecase "Login" as UC_Login
+  usecase "Logout" as UC_Logout
+  usecase "Manage Profile" as UC_Profile
+  usecase "Browse Clubs" as UC_BrowseClubs
+  usecase "Join Club" as UC_JoinClub
+  usecase "Leave Club" as UC_LeaveClub
+  usecase "View Events" as UC_ViewEvents
+  usecase "Register for Event" as UC_RegisterEvent
+  usecase "Cancel Event\nRegistration" as UC_CancelEvent
+  usecase "View Announcements" as UC_Announcements
+  usecase "Upload Resource" as UC_UploadResource
+  usecase "Download Resource" as UC_DownloadResource
+  usecase "Comment on Club/Event" as UC_Comment
+
+  usecase "Manage Clubs" as UC_ManageClubs
+  usecase "Manage Events" as UC_ManageEvents
+  usecase "Manage Announcements" as UC_ManageAnnouncements
+  usecase "Manage Resources" as UC_ManageResources
+  usecase "Manage Users" as UC_ManageUsers
+
+  usecase "Authenticate Session" as UC_AuthCheck
+  usecase "Validate Input" as UC_Validate
+  usecase "Enforce Role/Policy" as UC_RLS
+}
+
+Student --> UC_Register
+Student --> UC_Login
+Student --> UC_Logout
+Student --> UC_Profile
+Student --> UC_BrowseClubs
+Student --> UC_JoinClub
+Student --> UC_LeaveClub
+Student --> UC_ViewEvents
+Student --> UC_RegisterEvent
+Student --> UC_CancelEvent
+Student --> UC_Announcements
+Student --> UC_UploadResource
+Student --> UC_DownloadResource
+Student --> UC_Comment
+
+Administrator --> UC_Login
+Administrator --> UC_ManageClubs
+Administrator --> UC_ManageEvents
+Administrator --> UC_ManageAnnouncements
+Administrator --> UC_ManageResources
+Administrator --> UC_ManageUsers
+
+UC_Profile .> UC_AuthCheck : <<include>>
+UC_JoinClub .> UC_AuthCheck : <<include>>
+UC_LeaveClub .> UC_AuthCheck : <<include>>
+UC_RegisterEvent .> UC_AuthCheck : <<include>>
+UC_CancelEvent .> UC_AuthCheck : <<include>>
+UC_UploadResource .> UC_AuthCheck : <<include>>
+UC_DownloadResource .> UC_AuthCheck : <<include>>
+UC_Comment .> UC_AuthCheck : <<include>>
+
+UC_JoinClub .> UC_Validate : <<include>>
+UC_RegisterEvent .> UC_Validate : <<include>>
+UC_UploadResource .> UC_Validate : <<include>>
+UC_Comment .> UC_Validate : <<include>>
+
+UC_ManageClubs .> UC_RLS : <<include>>
+UC_ManageEvents .> UC_RLS : <<include>>
+UC_ManageAnnouncements .> UC_RLS : <<include>>
+UC_ManageResources .> UC_RLS : <<include>>
+UC_ManageUsers .> UC_RLS : <<include>>
+
+UC_LeaveClub ..> UC_BrowseClubs : <<extend>>
+UC_CancelEvent ..> UC_ViewEvents : <<extend>>
+
+note right of UC_ManageUsers
+Implemented through admin student actions:
+setUserRole and deleteStudent.
+end note
+
+@enduml

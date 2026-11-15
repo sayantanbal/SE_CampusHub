@@ -1,0 +1,66 @@
+@startuml
+title Diagram 6: CampusHub System Flowchart
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+start
+
+:User opens CampusHub in browser;
+:Request reaches Next.js proxy layer;
+:Refresh/validate Supabase session cookie;
+
+if (Authenticated?) then (No)
+  :Show /login or /register;
+  if (User submits credentials?) then (Login)
+    :auth.signInWithPassword;
+  else (Register)
+    :auth.signUp with metadata;
+    :DB trigger handle_new_user creates profile;
+  endif
+  if (Auth success?) then (No)
+    :Return validation/auth error message;
+    stop
+  else (Yes)
+  endif
+endif
+
+:Load portal page (Server Component);
+:requireUser / requireAdmin check;
+
+if (Authorized for target route?) then (No)
+  :Redirect to /login or /dashboard;
+  stop
+else (Yes)
+endif
+
+:Read data via Supabase server client;
+:RLS + constraints filter/validate data;
+
+if (User triggers write action?) then (No)
+  :Render response UI;
+  stop
+else (Yes)
+endif
+
+:Run Server Action (Zod validation + role check);
+
+if (Action includes file upload?) then (Yes)
+  :Client uploads file to Supabase Storage;
+  :Server Action stores metadata in resources/profiles/events/clubs;
+else (No)
+  :Server Action writes to PostgreSQL tables;
+endif
+
+if (Database/storage operation success?) then (No)
+  :Return error state/message;
+  stop
+else (Yes)
+  :revalidatePath on affected pages;
+  :Return success state/message;
+  :Updated UI shown to Student/Admin;
+  stop
+endif
+
+@enduml

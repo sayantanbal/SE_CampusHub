@@ -1,0 +1,55 @@
+@startuml
+title Diagram 5: Deployment Diagram (CampusHub)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+node "Student Browser\n(Client Layer)" as studentBrowser
+node "Administrator Browser\n(Client Layer)" as adminBrowser
+component "React Client Components\nStudent views" as studentReact
+component "React Client Components\nAdmin views" as adminReact
+
+studentBrowser -- studentReact
+adminBrowser -- adminReact
+
+cloud "Vercel Hosting" as vercel {
+  node "Next.js 16 Application" as nextapp {
+    component "Server-Side Rendering\n(App Router Server Components)" as ssr
+    component "Server Actions\n(lib/actions/*.ts)" as actions
+    component "Route Handlers\n/resources/[id]/file, /auth/confirm" as routes
+    component "Auth DAL\n(requireUser/requireAdmin)" as dal
+    component "Proxy Layer\n(proxy.ts + lib/supabase/proxy.ts)" as proxy
+  }
+}
+
+cloud "Supabase Backend Services" as supabase {
+  database "Supabase PostgreSQL\n(8 tables + RLS + triggers)" as pg
+  component "Supabase Authentication\n(Email/Password, JWT claims)" as supaAuth
+  component "Supabase Storage\navatars, images, resources" as storage
+}
+
+studentBrowser -down-> vercel : HTTPS\npage requests, form submits
+adminBrowser -down-> vercel : HTTPS\nadmin requests, form submits
+
+studentReact --> storage : HTTPS (direct upload)\nresources/avatars/images
+adminReact --> storage : HTTPS (direct upload)\nimages/resources moderation
+
+proxy --> supaAuth : validate/refresh session
+dal --> supaAuth : auth.getClaims()
+ssr --> pg : query data with session context
+actions --> pg : validated writes\n(RLS + constraints)
+routes --> storage : createSignedUrl/read-delete
+actions --> storage : delete uploaded files on cleanup
+
+note right of nextapp
+No separate Express/Java/Python backend exists.
+Next.js is both frontend host and backend runtime.
+end note
+
+note bottom of pg
+Role-based access enforced by GRANTs + RLS.
+Event capacity is enforced by DB trigger.
+end note
+
+@enduml

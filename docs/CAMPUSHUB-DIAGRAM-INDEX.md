@@ -1,0 +1,67 @@
+# CampusHub Diagram Index
+
+This index maps each required diagram to its editable source, rendered outputs, and recommended placement in the Software Engineering project report.
+
+## 1) Use Case Diagram
+
+- Source: `docs/diagrams/source/01-use-case.puml`
+- Rendered PNG: `docs/diagrams/rendered/01-use-case.png`
+- Rendered SVG: `docs/diagrams/rendered/01-use-case.svg`
+- Recommended report section: **System Analysis and Functional Requirements**
+- Purpose in report: Present actor-wise functional scope for Student and Administrator.
+
+## 2) Activity Diagram
+
+- Source: `docs/diagrams/source/02-activity-diagram.puml`
+- Rendered PNG: `docs/diagrams/rendered/02-activity-diagram.png`
+- Rendered SVG: `docs/diagrams/rendered/02-activity-diagram.svg`
+- Recommended report section: **Process Modelling / Dynamic Behaviour**
+- Purpose in report: Explain control flow and alternate paths for Student Event Registration.
+
+## 3) Sequence Diagram
+
+- Source: `docs/diagrams/source/03-sequence-diagram.puml`
+- Rendered PNG: `docs/diagrams/rendered/03-sequence-diagram.png`
+- Rendered SVG: `docs/diagrams/rendered/03-sequence-diagram.svg`
+- Recommended report section: **Interaction Design / Runtime Behaviour**
+- Purpose in report: Show temporal interaction between UI, server logic, auth, and database.
+
+## 4) ER Diagram
+
+- Source: `docs/diagrams/source/04-er-diagram.puml`
+- Rendered PNG: `docs/diagrams/rendered/04-er-diagram.png`
+- Rendered SVG: `docs/diagrams/rendered/04-er-diagram.svg`
+- Recommended report section: **Database Design**
+- Purpose in report: Document schema entities, keys, relationships, and cardinalities.
+
+## 5) Deployment Diagram
+
+- Source: `docs/diagrams/source/05-deployment-diagram.puml`
+- Rendered PNG: `docs/diagrams/rendered/05-deployment-diagram.png`
+- Rendered SVG: `docs/diagrams/rendered/05-deployment-diagram.svg`
+- Recommended report section: **System Architecture and Deployment**
+- Purpose in report: Describe client/server/service topology and communication paths.
+
+## 6) System Flowchart
+
+- Source: `docs/diagrams/source/06-system-flowchart.puml`
+- Rendered PNG: `docs/diagrams/rendered/06-system-flowchart.png`
+- Rendered SVG: `docs/diagrams/rendered/06-system-flowchart.svg`
+- Recommended report section: **Overall System Workflow**
+- Purpose in report: Show end-to-end request flow from browser to Next.js, Supabase Auth, PostgreSQL and Storage.
+
+## Description Document
+
+- File: `docs/diagrams/descriptions/diagram-descriptions.md`
+- Recommended report usage: Place each description directly below the corresponding figure.
+
+## Report Integration Order (Suggested)
+
+1. Use Case Diagram
+2. Activity Diagram
+3. Sequence Diagram
+4. ER Diagram
+5. Deployment Diagram
+6. System Flowchart
+
+This order moves from functional requirements to behavior, data design, and final runtime architecture.

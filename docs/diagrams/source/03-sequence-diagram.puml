@@ -1,0 +1,58 @@
+@startuml
+title Diagram 3: Sequence Diagram (Student Event Registration)
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor Student
+participant "Browser / Next.js Frontend\n(app/(portal)/events/[id]/page.tsx)" as FE
+participant "Next.js Server Action\nregisterForEvent(eventId)" as SA
+participant "Supabase Authentication\n(auth.getClaims via requireUser)" as AUTH
+database "Supabase PostgreSQL\n(events, event_registrations)" as DB
+
+Student -> FE : Click "Register now"
+activate FE
+FE -> SA : POST Server Action with eventId
+deactivate FE
+
+activate SA
+SA -> AUTH : requireUser() / getCurrentUser()
+activate AUTH
+AUTH --> SA : user profile or null
+deactivate AUTH
+
+alt Unauthenticated user
+  SA --> FE : redirect("/login")
+  deactivate SA
+else Authenticated
+  SA -> DB : select event_date from events where id=eventId
+  activate DB
+  DB --> SA : event row / null
+  deactivate DB
+
+  alt Invalid ID or event missing or event past
+    SA --> FE : { ok:false, message }
+    deactivate SA
+  else Valid event
+    SA -> DB : insert into event_registrations(event_id, user_id)
+    activate DB
+    DB --> SA : insert result / error
+    deactivate DB
+
+    alt UNIQUE(event_id,user_id) violation
+      SA --> FE : "You are already registered"
+    else EVENT_FULL trigger exception
+      SA --> FE : "Sorry, this event is full"
+    else Other database failure
+      SA --> FE : "Could not register for the event"
+    else Success
+      SA -> SA : revalidatePath("/events", "/events/{id}", "/dashboard", "/admin/events", "/")
+      SA --> FE : { ok:true, message:"You're registered!" }
+      FE -> Student : Updated UI\n(registered state + seat count)
+    end
+    deactivate SA
+  end
+end
+
+@enduml
