@@ -21,6 +21,9 @@ const isLocalSupabase = ["127.0.0.1", "localhost"].includes(supabaseUrl?.hostnam
 
 const nextConfig: NextConfig = {
   images: { remotePatterns, dangerouslyAllowLocalIP: isLocalSupabase },
+  outputFileTracingIncludes: {
+    "/docs/files/*": ["./docs/diagrams/**/*", "./docs/report/**/*.pdf", "./docs/report/**/*.docx"],
+  },
 };
 
 export default nextConfig;

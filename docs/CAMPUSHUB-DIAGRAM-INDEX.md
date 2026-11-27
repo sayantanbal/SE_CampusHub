@@ -2,6 +2,10 @@
 
 This index maps each required diagram to its editable source, rendered outputs, and recommended placement in the Software Engineering project report.
 
+## Admin Web Viewer
+
+The diagrams and report are available at `/docs` to signed-in administrators. Diagram images, PlantUML sources, the PDF, and the DOCX are served through admin-checked file routes rather than public static URLs. The PlantUML playground supports the repository's existing diagrams, fullscreen presentation, and drafts saved in the current browser; canvas positions do not rewrite the PlantUML layout.
+
 ## Simplified Diagrams
 
 The presentation-friendly versions are in `docs/diagrams/simplified diagrams/`. The original diagrams below remain unchanged.

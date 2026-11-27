@@ -2,6 +2,8 @@
 
 This directory contains the generated academic report deliverables for CampusHub.
 
+The PDF and editable DOCX can also be opened or downloaded from the admin-only `/docs` page. Direct file requests use the same admin authorization as the page.
+
 ## Deliverables
 
 - `CampusHub_Project_Report.docx` — editable Microsoft Word document with native headings, tables, headers/footers, page fields and a Word TOC field.
