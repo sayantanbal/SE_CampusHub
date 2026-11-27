@@ -1,0 +1,35 @@
+@startuml
+title CampusHub - Main Use Cases
+left to right direction
+
+skinparam backgroundColor white
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor Student
+actor Administrator
+Administrator --|> Student
+
+rectangle "CampusHub" {
+  package "Student functions" {
+    usecase "Register / sign in\nand manage profile" as Account
+    usecase "Browse clubs, events,\nannouncements and resources" as Browse
+    usecase "Join clubs and\nregister for events" as Participate
+    usecase "Share resources and\ncomment on content" as Share
+  }
+
+  package "Administrator functions" {
+    usecase "Manage clubs, events,\nannouncements and resources" as ManageContent
+    usecase "Manage student accounts" as ManageStudents
+  }
+}
+
+Student --> Account
+Student --> Browse
+Student --> Participate
+Student --> Share
+Administrator --> ManageContent
+Administrator --> ManageStudents
+
+@enduml

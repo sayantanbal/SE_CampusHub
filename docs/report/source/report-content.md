@@ -2,9 +2,14 @@
 
 ## Academic metadata
 - Institution: Techno India University, West Bengal
-- Course / Record: Software Engineering Lab Record
+- Course: Software Engineering Lab
 - Semester: 5th
-- Department, academic session, course code, faculty guide, group number and submission date: Use placeholder
+- Department: BTech CSE
+- Academic session: 2026-2027
+- Course code: Use placeholder
+- Faculty guide: Use placeholder
+- Group: B
+- Submission date: 5 December 2026
 - Team: Sayantan Bal (231001001275); Ankana Dasgupta (231001001428)
 
 ## Abstract

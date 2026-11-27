@@ -1,0 +1,42 @@
+@startuml
+title CampusHub - Event Registration Activity
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+|Student|
+start
+:Open events and select an event;
+
+|CampusHub|
+:Check session;
+if (Session active?) then (Yes)
+else (No)
+  |Student|
+  :Sign in or register;
+  |CampusHub|
+endif
+
+:Verify session;
+if (Authenticated?) then (Yes)
+  :Check event availability;
+  if (Event available?) then (Yes)
+    :Record event registration;
+    if (Registration accepted?) then (Yes)
+      :Prepare confirmation;
+    else (No)
+      :Prepare registration error;
+    endif
+  else (No)
+    :Prepare unavailable-event message;
+  endif
+else (No)
+  :Prepare sign-in error;
+endif
+
+|Student|
+:View result;
+stop
+
+@enduml

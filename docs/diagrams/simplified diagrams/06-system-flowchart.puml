@@ -1,0 +1,36 @@
+@startuml
+title CampusHub - Main Request Flow
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+start
+:Open CampusHub;
+:Check session;
+
+if (Session active?) then (Yes)
+else (No)
+  :Sign in or register;
+endif
+
+if (Authentication successful?) then (Yes)
+  :Check role and access;
+  if (Access allowed?) then (Yes)
+    :Read or update requested data;
+    if (Operation successful?) then (Yes)
+      :Prepare success response;
+    else (No)
+      :Prepare error response;
+    endif
+  else (No)
+    :Prepare access-denied response;
+  endif
+else (No)
+  :Prepare authentication error;
+endif
+
+:Display result to user;
+stop
+
+@enduml

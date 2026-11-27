@@ -1,0 +1,29 @@
+@startuml
+title CampusHub - Simplified Deployment
+left to right direction
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+node "Student / Administrator\nBrowser" as browser
+
+cloud "Vercel" as vercel {
+  node "Next.js Application" as app {
+    component "Portal pages\nand user actions" as portal
+  }
+}
+
+cloud "Supabase" as supabase {
+  component "Authentication" as auth
+  database "PostgreSQL\nCampusHub data" as db
+  storage "File Storage" as storage
+}
+
+browser --> app : HTTPS requests
+app --> auth : Verify session and role
+app --> db : Read and update portal data
+browser --> storage : Upload and download files
+app --> storage : Manage file access
+
+@enduml

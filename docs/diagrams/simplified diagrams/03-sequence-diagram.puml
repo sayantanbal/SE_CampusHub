@@ -1,0 +1,28 @@
+@startuml
+title CampusHub - Event Registration
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor Student
+participant "CampusHub Web App" as Web
+participant "CampusHub Server" as Server
+participant "Supabase" as Supabase
+
+Student -> Web : Select event and choose Register
+Web -> Server : Request event registration
+Server -> Supabase : Verify session
+Supabase --> Server : Session status
+
+alt Authenticated
+  Server -> Supabase : Check event and save registration
+  Supabase --> Server : Registration result
+  Server --> Web : Confirmation or reason for failure
+else Not authenticated
+  Server --> Web : Request sign-in
+end
+
+Web --> Student : Show result
+
+@enduml

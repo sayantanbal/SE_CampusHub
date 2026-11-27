@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import io
 import os
 import shutil
 from pathlib import Path
 
 from docx import Document
-from docx.enum.section import WD_ORIENT
+from docx.enum.section import WD_ORIENT, WD_SECTION
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -36,7 +37,7 @@ from reportlab.platypus import (
 ROOT = Path(__file__).resolve().parents[3]
 REPORT = ROOT / "docs" / "report"
 ASSETS = REPORT / "assets"
-DIAGRAMS = ASSETS / "diagrams"
+DIAGRAMS = ROOT / "docs" / "diagrams" / "simplified diagrams"
 LOGO = ASSETS / "university-logo" / "TIU-Logo.png"
 DOCX_PATH = REPORT / "CampusHub_Project_Report.docx"
 PDF_PATH = REPORT / "CampusHub_Project_Report.pdf"
@@ -46,6 +47,24 @@ NAVY = "101A4C"
 GOLD = "B8943D"
 LIGHT = "EEF1F5"
 GREY = "5B6472"
+
+INDEX_ITEMS = [
+    ("certificate", "Certificate / Declaration"),
+    ("acknowledgment", "Acknowledgment"),
+    ("abstract", "Abstract"),
+    ("technology", "Technology Stack"),
+    ("chapter1", "Chapter 1: Introduction"),
+    ("chapter2", "Chapter 2: Software Requirement Specification"),
+    ("chapter3", "Chapter 3: Requirement Analysis"),
+    ("chapter4", "Chapter 4: System Design and Architecture"),
+    ("chapter5", "Chapter 5: Database Design"),
+    ("chapter6", "Chapter 6: UML and System Diagrams"),
+    ("chapter7", "Chapter 7: Implementation"),
+    ("chapter8", "Chapter 8: Testing"),
+    ("chapter9", "Chapter 9: Deployment and Demonstration"),
+    ("chapter10", "Chapter 10: Conclusion and Future Scope"),
+    ("references", "References"),
+]
 
 
 TABLES = {
@@ -276,17 +295,86 @@ def set_repeat_table_header(row):
 
 
 def add_page_field(paragraph):
-    run = paragraph.add_run()
+    begin_run = paragraph.add_run()
     fld_char1 = OxmlElement("w:fldChar")
     fld_char1.set(qn("w:fldCharType"), "begin")
+    begin_run._r.append(fld_char1)
+    instruction_run = paragraph.add_run()
     instr_text = OxmlElement("w:instrText")
     instr_text.set(qn("xml:space"), "preserve")
     instr_text.text = "PAGE"
+    instruction_run._r.append(instr_text)
+    separate_run = paragraph.add_run()
+    fld_separate = OxmlElement("w:fldChar")
+    fld_separate.set(qn("w:fldCharType"), "separate")
+    separate_run._r.append(fld_separate)
+    paragraph.add_run("1")
+    end_run = paragraph.add_run()
     fld_char2 = OxmlElement("w:fldChar")
     fld_char2.set(qn("w:fldCharType"), "end")
-    run._r.append(fld_char1)
-    run._r.append(instr_text)
-    run._r.append(fld_char2)
+    end_run._r.append(fld_char2)
+
+
+def add_pageref_field(paragraph, bookmark_name):
+    begin_run = paragraph.add_run()
+    fld_char1 = OxmlElement("w:fldChar")
+    fld_char1.set(qn("w:fldCharType"), "begin")
+    begin_run._r.append(fld_char1)
+    instruction_run = paragraph.add_run()
+    instr_text = OxmlElement("w:instrText")
+    instr_text.set(qn("xml:space"), "preserve")
+    instr_text.text = f" PAGEREF {bookmark_name} \\h "
+    instruction_run._r.append(instr_text)
+    separate_run = paragraph.add_run()
+    fld_separate = OxmlElement("w:fldChar")
+    fld_separate.set(qn("w:fldCharType"), "separate")
+    separate_run._r.append(fld_separate)
+    paragraph.add_run("1")
+    end_run = paragraph.add_run()
+    fld_char2 = OxmlElement("w:fldChar")
+    fld_char2.set(qn("w:fldCharType"), "end")
+    end_run._r.append(fld_char2)
+
+
+def add_indexed_heading(doc, key, text, level=1):
+    paragraph = doc.add_heading(text, level=level)
+    bookmark_name = f"CampusHub_{key}"
+    bookmark_id = next(
+        (index for index, item in enumerate(INDEX_ITEMS, 1) if item[0] == key),
+        len(INDEX_ITEMS) + 1,
+    )
+    bookmark_start = OxmlElement("w:bookmarkStart")
+    bookmark_start.set(qn("w:id"), str(bookmark_id))
+    bookmark_start.set(qn("w:name"), bookmark_name)
+    bookmark_end = OxmlElement("w:bookmarkEnd")
+    bookmark_end.set(qn("w:id"), str(bookmark_id))
+    paragraph._p.insert(1, bookmark_start)
+    paragraph._p.append(bookmark_end)
+    return paragraph
+
+
+def add_docx_index(doc):
+    add_indexed_heading(doc, "index", "Index")
+    table = doc.add_table(rows=1, cols=3)
+    table.style = "Table Grid"
+    table.autofit = False
+    for cell, label in zip(table.rows[0].cells, ["No.", "Particulars", "Page No."]):
+        set_cell_text(cell, label, bold=True, color="FFFFFF", size=8)
+        shade_cell(cell, NAVY)
+    set_repeat_table_header(table.rows[0])
+    for row_number, (key, title) in enumerate(INDEX_ITEMS, 1):
+        cells = table.add_row().cells
+        set_cell_text(cells[0], row_number, size=8)
+        set_cell_text(cells[1], title, size=8)
+        cells[2].text = ""
+        cells[2].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        add_pageref_field(cells[2].paragraphs[0], f"CampusHub_{key}")
+        if row_number % 2 == 0:
+            for cell in cells:
+                shade_cell(cell, "F2F4F7")
+    for row in table.rows:
+        for cell, width in zip(row.cells, [0.55, 5.7, 0.65]):
+            cell.width = Inches(width)
 
 
 def add_docx_table(doc, headers, rows, widths=None):
@@ -335,15 +423,25 @@ def configure_docx(doc):
         styles["Caption"].font.size = Pt(8)
         styles["Caption"].font.italic = True
         styles["Caption"].font.color.rgb = RGBColor.from_string(GREY)
+    section.header.paragraphs[0].text = ""
+    section.footer.paragraphs[0].text = ""
+
+
+def configure_numbered_section(section):
+    section.header.is_linked_to_previous = False
+    section.footer.is_linked_to_previous = False
     header = section.header.paragraphs[0]
     header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    header_run = header.add_run("CampusHub | Software Engineering Lab Record")
+    header_run = header.add_run("CampusHub | Software Engineering Lab")
     header_run.font.size = Pt(8)
     header_run.font.color.rgb = RGBColor.from_string(GREY)
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
     footer.add_run("Techno India University, West Bengal  |  Page ")
     add_page_field(footer)
+    page_numbering = OxmlElement("w:pgNumType")
+    page_numbering.set(qn("w:start"), "1")
+    section._sectPr.insert_element_before(page_numbering, "w:cols")
 
 
 def add_docx_cover(doc):
@@ -354,7 +452,7 @@ def add_docx_cover(doc):
     p.space_after = Pt(8)
     for text, size, color, bold in [
         ("TECHNO INDIA UNIVERSITY, WEST BENGAL", 16, NAVY, True),
-        ("Software Engineering Lab Record", 14, GOLD, True),
+        ("Software Engineering Lab", 14, GOLD, True),
         ("PROJECT REPORT", 12, GREY, True),
         ("CampusHub", 25, NAVY, True),
         ("Student Portal & Campus Management System", 15, GOLD, True),
@@ -375,12 +473,14 @@ def add_docx_cover(doc):
         [0.55, 3.1, 1.75],
     )
     meta = [
-        ("Department", "Use placeholder"),
+        ("Department", "BTech CSE"),
         ("Semester", "5th"),
-        ("Academic Session", "Use placeholder"),
+        ("Academic Session", "2026-2027"),
+        ("Course Name", "Software Engineering Lab"),
         ("Course Code", "Use placeholder"),
         ("Faculty Guide", "Use placeholder"),
-        ("Submission Date", "Use placeholder"),
+        ("Group", "B"),
+        ("Submission Date", "5 December 2026"),
     ]
     add_docx_table(doc, ["Academic Detail", "Value"], meta, [2.4, 3.0])
     doc.add_paragraph()
@@ -394,7 +494,7 @@ def add_docx_cover(doc):
 
 
 def add_docx_front_matter(doc):
-    doc.add_heading("Certificate / Declaration", level=1)
+    add_indexed_heading(doc, "certificate", "Certificate / Declaration")
     doc.add_paragraph("This page is intentionally prepared with placeholders for institutional signatories and verification details.")
     add_docx_table(
         doc,
@@ -412,43 +512,13 @@ def add_docx_front_matter(doc):
     doc.add_paragraph("Faculty signature: ________________________        Department seal: ______________________")
     doc.add_page_break()
 
-    doc.add_heading("Acknowledgment", level=1)
-    doc.add_paragraph("We acknowledge Techno India University, West Bengal, for providing the academic context for this Software Engineering Lab Record. We also acknowledge the open-source technologies used in CampusHub, including Next.js, React, TypeScript, Tailwind CSS, Supabase and PostgreSQL. The report was prepared from the implementation, schema, scripts and diagram sources maintained in the project repository.")
+    add_indexed_heading(doc, "acknowledgment", "Acknowledgment")
+    doc.add_paragraph("We acknowledge Techno India University, West Bengal, for providing the academic context for this Software Engineering Lab. We also acknowledge the open-source technologies used in CampusHub, including Next.js, React, TypeScript, Tailwind CSS, Supabase and PostgreSQL. The report was prepared from the implementation, schema, scripts and diagram sources maintained in the project repository.")
     doc.add_page_break()
 
-    doc.add_heading("Abstract", level=1)
+    add_indexed_heading(doc, "abstract", "Abstract")
     doc.add_paragraph("CampusHub is a web-based student portal and campus management system designed to connect students and college administrators through a single authenticated platform. Students can maintain profiles, discover clubs and events, register for activities, read announcements, upload study resources and participate in discussions. Administrators can manage campus content, moderate resources and manage student roles.")
     doc.add_paragraph("The implementation uses Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 and Supabase. Next.js Server Components read data, Server Actions perform validated writes, and Supabase supplies Auth, PostgreSQL, Row Level Security and Storage. Database constraints and triggers prevent duplicate participation records and event over-booking. The resulting design demonstrates how application-level authorization and database-level policy enforcement can work together.")
-    doc.add_page_break()
-
-    doc.add_heading("Table of Contents", level=1)
-    p = doc.add_paragraph()
-    begin_run = p.add_run()
-    fld_begin = OxmlElement("w:fldChar")
-    fld_begin.set(qn("w:fldCharType"), "begin")
-    begin_run._r.append(fld_begin)
-    instr_run = p.add_run()
-    instr = OxmlElement("w:instrText")
-    instr.set(qn("xml:space"), "preserve")
-    instr.text = ' TOC \\o "1-3" \\h \\z \\u '
-    instr_run._r.append(instr)
-    separate_run = p.add_run("Update this field in Word to refresh page numbers.")
-    fld_sep = OxmlElement("w:fldChar")
-    fld_sep.set(qn("w:fldCharType"), "separate")
-    separate_run._r.append(fld_sep)
-    end_run = p.add_run()
-    fld_end = OxmlElement("w:fldChar")
-    fld_end.set(qn("w:fldCharType"), "end")
-    end_run._r.append(fld_end)
-    doc.add_page_break()
-
-    doc.add_heading("List of Figures", level=1)
-    for i, name in enumerate(["Use Case Diagram", "Activity Diagram", "Sequence Diagram", "Entity Relationship Diagram", "Deployment Diagram", "System Flowchart"], 1):
-        doc.add_paragraph(f"Figure {i}. {name}")
-    doc.add_heading("List of Tables", level=1)
-    for i, name in enumerate(["Technology stack", "Functional requirements", "Database table inventory", "Verification test cases"], 1):
-        doc.add_paragraph(f"Table {i}. {name}")
-    doc.add_page_break()
 
 
 def add_docx_figure(doc, filename, caption, width=6.0):
@@ -466,10 +536,39 @@ def add_docx_figure(doc, filename, caption, width=6.0):
 def build_docx():
     doc = Document()
     configure_docx(doc)
+    update_fields = OxmlElement("w:updateFields")
+    update_fields.set(qn("w:val"), "true")
+    doc.settings._element.insert_element_before(
+        update_fields,
+        "w:hdrShapeDefaults",
+        "w:footnotePr",
+        "w:endnotePr",
+        "w:compat",
+        "w:docVars",
+        "w:rsids",
+        "m:mathPr",
+        "w:attachedSchema",
+        "w:themeFontLang",
+        "w:clrSchemeMapping",
+        "w:doNotIncludeSubdocsInStats",
+        "w:doNotAutoCompressPictures",
+        "w:forceUpgrade",
+        "w:captions",
+        "w:readModeInkLockDown",
+        "w:smartTagType",
+        "sl:schemaLibrary",
+        "w:shapeDefaults",
+        "w:doNotEmbedSmartTags",
+        "w:decimalSymbol",
+        "w:listSeparator",
+    )
     add_docx_cover(doc)
+    add_docx_index(doc)
+    main_section = doc.add_section(WD_SECTION.NEW_PAGE)
+    configure_numbered_section(main_section)
     add_docx_front_matter(doc)
 
-    doc.add_heading("Technology Stack", level=1)
+    add_indexed_heading(doc, "technology", "Technology Stack")
     add_docx_table(
         doc,
         ["Layer", "Technology", "Purpose"],
@@ -486,8 +585,12 @@ def build_docx():
     )
 
     for chapter, subsections in SECTIONS:
-        doc.add_heading(chapter, level=1)
+        doc.add_page_break()
+        chapter_number = chapter.split(":")[0].split()[-1]
+        add_indexed_heading(doc, f"chapter{chapter_number}", chapter)
         for title, body in subsections:
+            if title.startswith("6.") and title != "6.1 Use Case Diagram":
+                doc.add_page_break()
             doc.add_heading(title, level=2)
             doc.add_paragraph(body)
             if title == "3.3 Functional Requirements":
@@ -521,7 +624,8 @@ def build_docx():
             elif title == "6.6 System Flowchart":
                 add_docx_figure(doc, "06-system-flowchart.png", "Figure 6. CampusHub system flowchart")
 
-    doc.add_heading("References", level=1)
+    doc.add_page_break()
+    add_indexed_heading(doc, "references", "References")
     for ref in [
         "Next.js Documentation. App Router, Server Components, Server Actions and Route Handlers. Official documentation consulted through the repository guidance.",
         "React Documentation. React Server Components and form/action APIs.",
@@ -545,6 +649,17 @@ class PageNumberCanvas(Flowable):
         self.canv.setFont("Helvetica", 8)
         self.canv.setFillColor(colors.HexColor("#5B6472"))
         self.canv.drawCentredString(A4[0] / 2, 10 * mm, f"Techno India University, West Bengal  |  Page {self.number}")
+
+
+class IndexedDocTemplate(BaseDocTemplate):
+    def __init__(self, filename, **kwargs):
+        self.index_pages = {}
+        super().__init__(filename, **kwargs)
+
+    def afterFlowable(self, flowable):
+        index_key = getattr(flowable, "index_key", None)
+        if index_key:
+            self.index_pages[index_key] = max(1, self.page - 2)
 
 
 def pdf_styles():
@@ -584,22 +699,24 @@ def pdf_table(headers, rows, widths, font=7):
 
 
 def pdf_header_footer(canvas, doc):
+    if doc.page <= 2:
+        return
     canvas.saveState()
     canvas.setStrokeColor(colors.HexColor("#B8943D"))
     canvas.setLineWidth(0.6)
     canvas.line(15 * mm, A4[1] - 14 * mm, A4[0] - 15 * mm, A4[1] - 14 * mm)
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(colors.HexColor("#5B6472"))
-    canvas.drawRightString(A4[0] - 15 * mm, A4[1] - 11 * mm, "CampusHub | Software Engineering Lab Record")
+    canvas.drawRightString(A4[0] - 15 * mm, A4[1] - 11 * mm, "CampusHub | Software Engineering Lab")
     canvas.line(15 * mm, 15 * mm, A4[0] - 15 * mm, 15 * mm)
-    canvas.drawCentredString(A4[0] / 2, 9 * mm, f"Techno India University, West Bengal  |  Page {doc.page}")
+    canvas.drawCentredString(A4[0] / 2, 9 * mm, f"Techno India University, West Bengal  |  Page {doc.page - 2}")
     canvas.restoreState()
 
 
-def build_pdf():
+def build_pdf_once(target, index_pages=None):
     styles = pdf_styles()
-    doc = BaseDocTemplate(
-        str(PDF_PATH),
+    doc = IndexedDocTemplate(
+        target,
         pagesize=A4,
         leftMargin=17 * mm,
         rightMargin=17 * mm,
@@ -616,39 +733,35 @@ def build_pdf():
         logo = Image(str(LOGO), width=155 * mm, height=31 * mm)
         logo.hAlign = "CENTER"
         story.append(logo)
-    story += [Spacer(1, 8 * mm), P("TECHNO INDIA UNIVERSITY, WEST BENGAL", styles["h1"]), P("Software Engineering Lab Record", styles["cover"]), P("PROJECT REPORT", styles["cover"]), Spacer(1, 5 * mm), P("CampusHub", styles["title"]), P("Student Portal & Campus Management System", styles["cover"]), Spacer(1, 12 * mm)]
+    story += [Spacer(1, 8 * mm), P("TECHNO INDIA UNIVERSITY, WEST BENGAL", styles["h1"]), P("Software Engineering Lab", styles["cover"]), P("PROJECT REPORT", styles["cover"]), Spacer(1, 5 * mm), P("CampusHub", styles["title"]), P("Student Portal & Campus Management System", styles["cover"]), Spacer(1, 12 * mm)]
     story.append(pdf_table(["No.", "Project Team Member", "University ID"], [("01", "Sayantan Bal", "231001001275"), ("02", "Ankana Dasgupta", "231001001428")], [18, 82, 45], 8))
     story.append(Spacer(1, 7 * mm))
-    story.append(pdf_table(["Academic Detail", "Value"], [("Department", "Use placeholder"), ("Semester", "5th"), ("Academic Session", "Use placeholder"), ("Course Code", "Use placeholder"), ("Faculty Guide", "Use placeholder"), ("Submission Date", "Use placeholder")], [50, 95], 8))
+    story.append(pdf_table(["Academic Detail", "Value"], [("Department", "BTech CSE"), ("Semester", "5th"), ("Academic Session", "2026-2027"), ("Course Name", "Software Engineering Lab"), ("Course Code", "Use placeholder"), ("Faculty Guide", "Use placeholder"), ("Group", "B"), ("Submission Date", "5 December 2026")], [50, 95], 8))
     story.append(PageBreak())
 
-    for heading, paragraphs in [
-        ("Certificate / Declaration", ["This page is intentionally prepared with placeholders for institutional signatories and verification details.", "We declare that the CampusHub project report represents the implementation inspected in the associated repository, subject to the pending verification items explicitly marked in this document.", "Student 1 signature: ____________________    Student 2 signature: ____________________", "Faculty signature: ________________________    Department seal: ______________________"]),
-        ("Acknowledgment", ["We acknowledge Techno India University, West Bengal, for providing the academic context for this Software Engineering Lab Record. We also acknowledge the open-source technologies used in CampusHub, including Next.js, React, TypeScript, Tailwind CSS, Supabase and PostgreSQL."]),
-        ("Abstract", ["CampusHub is a web-based student portal and campus management system designed to connect students and college administrators through a single authenticated platform. Students can maintain profiles, discover clubs and events, register for activities, read announcements, upload study resources and participate in discussions. Administrators can manage campus content, moderate resources and manage student roles.", "The implementation uses Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 and Supabase. Next.js Server Components read data, Server Actions perform validated writes, and Supabase supplies Auth, PostgreSQL, Row Level Security and Storage."]),
+    index_heading = P("Index", styles["h1"])
+    story.append(index_heading)
+    index_rows = [
+        (str(number), title, str((index_pages or {}).get(key, "88")))
+        for number, (key, title) in enumerate(INDEX_ITEMS, 1)
+    ]
+    story.append(pdf_table(["No.", "Particulars", "Page No."], index_rows, [14, 132, 22], 8))
+    story.append(PageBreak())
+
+    for key, heading, paragraphs in [
+        ("certificate", "Certificate / Declaration", ["This page is intentionally prepared with placeholders for institutional signatories and verification details.", "We declare that the CampusHub project report represents the implementation inspected in the associated repository, subject to the pending verification items explicitly marked in this document.", "Student 1 signature: ____________________    Student 2 signature: ____________________", "Faculty signature: ________________________    Department seal: ______________________"]),
+        ("acknowledgment", "Acknowledgment", ["We acknowledge Techno India University, West Bengal, for providing the academic context for this Software Engineering Lab. We also acknowledge the open-source technologies used in CampusHub, including Next.js, React, TypeScript, Tailwind CSS, Supabase and PostgreSQL."]),
+        ("abstract", "Abstract", ["CampusHub is a web-based student portal and campus management system designed to connect students and college administrators through a single authenticated platform. Students can maintain profiles, discover clubs and events, register for activities, read announcements, upload study resources and participate in discussions. Administrators can manage campus content, moderate resources and manage student roles.", "The implementation uses Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4 and Supabase. Next.js Server Components read data, Server Actions perform validated writes, and Supabase supplies Auth, PostgreSQL, Row Level Security and Storage."]),
     ]:
-        story.append(P(heading, styles["h1"]))
+        heading_paragraph = P(heading, styles["h1"])
+        heading_paragraph.index_key = key
+        story.append(heading_paragraph)
         story.extend(P(p, styles["body"]) for p in paragraphs)
         story.append(PageBreak())
-    story.append(P("Table of Contents / Index", styles["h1"]))
-    story.append(P("The editable DOCX contains a Word TOC field. The PDF index below records the generated page locations for the current 18-page export.", styles["body"]))
-    for chapter, page in [
-        ("Chapter 1: Introduction", 7),
-        ("Chapter 2: Software Requirement Specification", 7),
-        ("Chapter 3: Requirement Analysis", 8),
-        ("Chapter 4: System Design and Architecture", 9),
-        ("Chapter 5: Database Design", 9),
-        ("Chapter 6: UML and System Diagrams", 12),
-        ("Chapter 7: Implementation", 15),
-        ("Chapter 8: Testing", 16),
-        ("Chapter 9: Deployment and Demonstration", 17),
-        ("Chapter 10: Conclusion and Future Scope", 17),
-        ("References", 18),
-    ]:
-        story.append(P(f"{chapter} ........................................ {page}", styles["body"]))
-    story.append(PageBreak())
 
-    story.append(P("Technology Stack", styles["h1"]))
+    technology_heading = P("Technology Stack", styles["h1"])
+    technology_heading.index_key = "technology"
+    story.append(technology_heading)
     story.append(pdf_table(["Layer", "Technology", "Purpose"], [
         ("Framework", "Next.js 16.3.6 App Router", "Routing, rendering, Server Actions and Route Handlers"),
         ("UI", "React 19.3.0", "Server Components and interactive client leaves"),
@@ -657,8 +770,6 @@ def build_pdf():
         ("Backend", "Supabase 2.117.2 / SSR 0.12.7", "Auth, PostgreSQL and Storage"),
         ("Validation", "Zod 4.6.5", "Server-side input validation"),
     ], [28, 54, 68], 7.2))
-    story.append(PageBreak())
-
     figure_files = {
         "6.1 Use Case Diagram": ("01-use-case.png", "Figure 1. CampusHub use-case diagram"),
         "6.2 Activity Diagram": ("02-activity-diagram.png", "Figure 2. Student event registration activity diagram"),
@@ -668,13 +779,21 @@ def build_pdf():
         "6.6 System Flowchart": ("06-system-flowchart.png", "Figure 6. CampusHub system flowchart"),
     }
     for chapter, subsections in SECTIONS:
-        story.append(P(chapter, styles["h1"]))
+        story.append(PageBreak())
+        chapter_number = chapter.split(":")[0].split()[-1]
+        chapter_heading = P(chapter, styles["h1"])
+        chapter_heading.index_key = f"chapter{chapter_number}"
+        story.append(chapter_heading)
         for title, body in subsections:
-            story.append(P(title, styles["h2"]))
-            story.append(P(body, styles["body"]))
+            if title.startswith("6.") and title != "6.1 Use Case Diagram":
+                story.append(PageBreak())
             if title == "3.3 Functional Requirements":
+                story.append(P(title, styles["h2"]))
+                story.append(P(body, styles["body"]))
                 story.append(pdf_table(["ID", "Requirement", "Description", "Priority"], FUNCTIONAL_REQUIREMENTS, [14, 28, 105, 18], 6.7))
             elif title == "5.3 Database Tables":
+                story.append(P(title, styles["h2"]))
+                story.append(P(body, styles["body"]))
                 story.append(pdf_table(["Table", "Purpose", "Schema note"], [
                     ("profiles", "Identity, role and profile data", "References auth.users"),
                     ("clubs", "Club catalogue and authorship", "Admin-managed"),
@@ -689,17 +808,35 @@ def build_pdf():
                     story.append(P(name, styles["h3"]))
                     story.append(pdf_table(["Column / constraint", "Type", "Key", "Constraint", "Purpose"], rows, [34, 20, 14, 55, 32], 5.8))
             elif title == "8.8 Test Cases":
+                story.append(P(title, styles["h2"]))
+                story.append(P(body, styles["body"]))
                 story.append(pdf_table(["ID", "Scenario", "Input", "Expected", "Actual", "Status"], TEST_CASES, [12, 27, 30, 55, 24, 20], 5.8))
             elif title in figure_files:
                 filename, caption = figure_files[title]
                 path = DIAGRAMS / filename
                 if path.exists():
-                    img = Image(str(path), width=155 * mm, height=95 * mm)
+                    img = Image(str(path))
+                    scale = min(155 * mm / img.imageWidth, 195 * mm / img.imageHeight)
+                    img.drawWidth = img.imageWidth * scale
+                    img.drawHeight = img.imageHeight * scale
                     img.hAlign = "CENTER"
-                    story.append(KeepTogether([img, P(caption, styles["caption"])]))
+                    story.append(KeepTogether([
+                        P(title, styles["h2"]),
+                        P(body, styles["body"]),
+                        img,
+                        P(caption, styles["caption"]),
+                    ]))
+                else:
+                    story.append(P(f"[Missing diagram asset: {filename}]", styles["body"]))
+            else:
+                story.append(P(title, styles["h2"]))
+                story.append(P(body, styles["body"]))
         story.append(Spacer(1, 4 * mm))
 
-    story.append(P("References", styles["h1"]))
+    story.append(PageBreak())
+    references_heading = P("References", styles["h1"])
+    references_heading.index_key = "references"
+    story.append(references_heading)
     for ref in [
         "Next.js Documentation. App Router, Server Components, Server Actions and Route Handlers.",
         "React Documentation. React Server Components and form/action APIs.",
@@ -710,6 +847,12 @@ def build_pdf():
     ]:
         story.append(P(ref, styles["body"]))
     doc.build(story)
+    return doc.index_pages
+
+
+def build_pdf():
+    index_pages = build_pdf_once(io.BytesIO())
+    build_pdf_once(str(PDF_PATH), index_pages)
 
 
 def write_markdown():
@@ -718,9 +861,14 @@ def write_markdown():
         "",
         "## Academic metadata",
         "- Institution: Techno India University, West Bengal",
-        "- Course / Record: Software Engineering Lab Record",
+        "- Course: Software Engineering Lab",
         "- Semester: 5th",
-        "- Department, academic session, course code, faculty guide, group number and submission date: Use placeholder",
+        "- Department: BTech CSE",
+        "- Academic session: 2026-2027",
+        "- Course code: Use placeholder",
+        "- Faculty guide: Use placeholder",
+        "- Group: B",
+        "- Submission date: 5 December 2026",
         "- Team: Sayantan Bal (231001001275); Ankana Dasgupta (231001001428)",
         "",
         "## Abstract",

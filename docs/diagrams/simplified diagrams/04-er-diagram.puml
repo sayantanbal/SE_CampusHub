@@ -1,0 +1,91 @@
+@startchen
+title CampusHub - Entity Relationship Diagram
+
+entity profiles {
+  id <<key>>
+  full_name
+  role
+}
+
+entity clubs {
+  id <<key>>
+  name
+}
+
+entity club_members {
+  id <<key>>
+  joined_at
+}
+
+entity events {
+  id <<key>>
+  title
+}
+
+entity event_registrations {
+  id <<key>>
+  registered_at
+}
+
+entity announcements {
+  id <<key>>
+  title
+}
+
+entity resources {
+  id <<key>>
+  title
+}
+
+entity comments {
+  id <<key>>
+  content
+}
+
+relationship creates {
+}
+relationship organizes {
+}
+relationship publishes {
+}
+relationship uploads {
+}
+relationship writes {
+}
+relationship joins {
+}
+relationship "belongs to" as membership {
+}
+relationship registers {
+}
+relationship "for event" as event_registration {
+}
+relationship "on club (exclusive)" as club_comment {
+}
+relationship "on event (exclusive)" as event_comment {
+}
+
+profiles -(0,N)- creates
+creates -(0,1)- clubs
+profiles -(0,N)- organizes
+organizes -(0,1)- events
+profiles -(0,N)- publishes
+publishes -(0,1)- announcements
+profiles -(0,N)- uploads
+uploads -(1,1)- resources
+profiles -(0,N)- writes
+writes -(1,1)- comments
+profiles -(0,N)- joins
+joins -(1,1)- club_members
+clubs -(0,N)- membership
+membership -(1,1)- club_members
+profiles -(0,N)- registers
+registers -(1,1)- event_registrations
+events -(0,N)- event_registration
+event_registration -(1,1)- event_registrations
+clubs -(0,N)- club_comment
+club_comment -(0,1)- comments
+events -(0,N)- event_comment
+event_comment -(0,1)- comments
+
+@endchen

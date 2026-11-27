@@ -10,9 +10,9 @@ This directory contains the generated academic report deliverables for CampusHub
 - `source/document-generation-script.py` — reproducible DOCX/PDF generation script.
 - `source/styles/report-style-guide.md` — report design and print guidance.
 - `assets/university-logo/` — supplied TIU logo.
-- `assets/diagrams/` — copied rendered diagram assets used by the report.
+- `../diagrams/simplified diagrams/` — simplified PlantUML, SVG and PNG assets embedded by the report.
 
-The existing `docs/diagrams/` directory remains the authoritative location for editable PlantUML sources.
+The report places its tabular index after the cover, starts displayed page numbering after the index, and begins each major section and diagram on a fresh page.
 
 ## Regenerating
 
@@ -22,4 +22,4 @@ From the repository root:
 python docs/report/source/document-generation-script.py
 ```
 
-The report uses placeholders for unspecified department, academic session, course code, faculty guide, group number and submission date. Test results are marked pending because no live test execution evidence was supplied.
+The cover contains the supplied department, academic session, course name, group and submission date. Course code and faculty guide remain placeholders because values were not supplied. Test results are marked pending because no live test execution evidence was supplied.
