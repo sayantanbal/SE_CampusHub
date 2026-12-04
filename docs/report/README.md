@@ -14,7 +14,7 @@ The PDF and editable DOCX can also be opened or downloaded from the admin-only `
 - `assets/university-logo/` — supplied TIU logo.
 - `../diagrams/simplified diagrams/` — simplified PlantUML, SVG and PNG assets embedded by the report.
 
-The report places its tabular index after the cover, starts displayed page numbering after the index, and begins each major section and diagram on a fresh page.
+The report places its tabular index after the cover, starts displayed page numbering after the index, and begins each major section on a fresh page. Diagrams follow their relevant discussion sections.
 
 ## Regenerating
 

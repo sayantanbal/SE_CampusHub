@@ -89,23 +89,27 @@ Students must be able to authenticate, maintain their profile, discover and part
 
 The following table summarizes the implemented functional baseline.
 
-### 3.4 Non-Functional Requirements
+### 3.4 Use Case Diagram
+
+The use-case diagram distinguishes Student and Administrator actors. Administration extends student capabilities and includes club, event, announcement, resource and user management. Authentication, validation and policy enforcement are shown as shared system concerns.
+
+### 3.5 Non-Functional Requirements
 
 Performance is supported by server rendering and indexed foreign-key/filter columns. Security is layered through claims verification, data-access guards, Zod validation, database grants, RLS, constraints and storage policies. Reliability comes from database triggers and error-shaped action results. Usability is supported by responsive layouts, skeletons, empty states, dialogs and accessible controls. Maintainability is supported by typed database definitions, shared actions and reusable UI components.
 
-### 3.5 Interface Requirements
+### 3.6 Interface Requirements
 
 The browser is the primary interface. The application exposes page routes, Server Action form submissions and Route Handlers. Supabase is accessed through server and browser clients using the project URL and publishable key; secret keys are restricted to scripts/server-only code.
 
-### 3.6 Performance Requirements
+### 3.7 Performance Requirements
 
 The implementation avoids a separate API server, uses Server Components for reads, revalidates affected paths after writes, indexes common relationship/filter columns and uploads files directly to Storage to avoid Server Action body limits.
 
-### 3.7 Security Requirements
+### 3.8 Security Requirements
 
 Unauthenticated users are redirected from portal routes. Admin actions use requireAdmin. Postgres RLS protects rows even when a client request is forged. Role updates are not accepted from user metadata, and private resources are delivered through short-lived signed URLs.
 
-### 3.8 System Constraints
+### 3.9 System Constraints
 
 The application depends on Supabase service configuration, browser support for modern React/Next.js behavior, correctly configured environment variables, and the existing schema/policies. Test execution requiring a live project remains environment-dependent.
 
@@ -139,7 +143,19 @@ Supabase Auth provides email/password sessions. getCurrentUser verifies claims a
 
 A read flows from browser to Next.js Server Component to the server Supabase client and PostgreSQL. A write flows from an interactive component to a Server Action, through validation and authorization, to PostgreSQL/Storage, followed by path revalidation and an ActionState response.
 
-### 4.8 Storage Architecture
+### 4.8 System Flowchart
+
+The system flowchart combines authentication, authorization, read and write paths, file upload handling, error outcomes and path revalidation.
+
+### 4.9 Event Registration Activity Diagram
+
+The activity diagram traces student event registration from session verification through event validation, capacity/duplicate checks, database insertion, revalidation and updated UI state.
+
+### 4.10 Event Registration Sequence Diagram
+
+The sequence diagram shows Browser, Server Action, Supabase Authentication and PostgreSQL interactions for event registration, including unauthenticated, invalid, duplicate, full and successful branches.
+
+### 4.11 Storage Architecture
 
 Avatars and cover images use public storage paths. Resources use a private bucket and uploader-folder constraint; a Route Handler creates a signed URL after checking the requesting user.
 
@@ -153,53 +169,31 @@ Supabase PostgreSQL stores identity-linked profiles, campus content, participati
 
 profiles is the central identity table. Clubs and events are authored by profiles and connect to students through bridge tables. Announcements are authored by profiles, resources belong to uploaders, and comments target exactly one club or event.
 
-### 5.3 Database Tables
-
-The following tables are extracted from supabase/schema.sql.
-
-### 5.4 Entity Relationships
-
-Foreign keys use cascade deletion for dependent memberships, registrations and comments where appropriate, and set-null deletion for historical author references on clubs, events and announcements.
-
-### 5.5 Referential Integrity
-
-Unique constraints prevent duplicate membership and event registration. Check constraints validate roles, categories, capacities, text lengths, profile years and the single-target comment rule.
-
-### 5.6 Row Level Security
-
-RLS policies distinguish public reads, authenticated student operations, owner-only edits and administrator operations. Grants first restrict which operations are possible; policies then restrict which rows are visible or mutable.
-
-### 5.7 Storage Design
-
-The schema creates public buckets for avatars/images and a private resources bucket. Storage policies constrain upload paths, ownership and signed access.
-
-## Chapter 6: UML and System Diagrams
-
-### 6.1 Use Case Diagram
-
-The use-case diagram distinguishes Student and Administrator actors. Administration extends student capabilities and includes club, event, announcement, resource and user management. Authentication, validation and policy enforcement are shown as shared system concerns.
-
-### 6.2 Activity Diagram
-
-The activity diagram traces student event registration from session verification through event validation, capacity/duplicate checks, database insertion, revalidation and updated UI state.
-
-### 6.3 Sequence Diagram
-
-The sequence diagram shows Browser, Server Action, Supabase Authentication and PostgreSQL interactions for event registration, including unauthenticated, invalid, duplicate, full and successful branches.
-
-### 6.4 Entity Relationship Diagram
+### 5.3 Entity Relationship Diagram
 
 The ER diagram represents the eight schema tables, bridge relationships, foreign keys, unique constraints and the event-capacity trigger.
 
-### 6.5 Deployment Diagram
+### 5.4 Database Tables
 
-The deployment diagram presents browser clients, a Next.js hosting layer and Supabase Auth/Postgres/Storage. It explicitly notes that there is no separate Express, Java or Python backend.
+The following tables are extracted from supabase/schema.sql.
 
-### 6.6 System Flowchart
+### 5.5 Entity Relationships
 
-The system flowchart combines authentication, authorization, read and write paths, file upload handling, error outcomes and path revalidation.
+Foreign keys use cascade deletion for dependent memberships, registrations and comments where appropriate, and set-null deletion for historical author references on clubs, events and announcements.
 
-## Chapter 7: Implementation
+### 5.6 Referential Integrity
+
+Unique constraints prevent duplicate membership and event registration. Check constraints validate roles, categories, capacities, text lengths, profile years and the single-target comment rule.
+
+### 5.7 Row Level Security
+
+RLS policies distinguish public reads, authenticated student operations, owner-only edits and administrator operations. Grants first restrict which operations are possible; policies then restrict which rows are visible or mutable.
+
+### 5.8 Storage Design
+
+The schema creates public buckets for avatars/images and a private resources bucket. Storage policies constrain upload paths, ownership and signed access.
+
+## Chapter 6: Implementation
 
 ### 7.1 Development Environment
 
@@ -241,89 +235,89 @@ The browser uploads directly to Storage. The action stores validated metadata an
 
 Validation errors are returned as field-level errors. Database uniqueness and capacity errors are mapped to user-facing messages. Destructive actions use confirmation UI and server-side authorization.
 
-## Chapter 8: Testing
+## Chapter 7: Testing
 
-### 8.1 Testing Strategy
+### 7.1 Testing Strategy
 
 The repository provides linting, typechecking, build execution and a live Supabase security-check script. This report does not claim that these commands were executed successfully unless evidence is present.
 
-### 8.2 Unit Testing
+### 7.2 Unit Testing
 
 No dedicated unit-test suite is present in the inspected repository; therefore unit-test results are not claimed.
 
-### 8.3 Integration Testing
+### 7.3 Integration Testing
 
 The security script exercises anonymous, student and admin clients against live Supabase policies and temporary records. Its result remains pending for this report unless run against configured credentials.
 
-### 8.4 Functional Testing
+### 7.4 Functional Testing
 
 Functional scenarios are listed as a verification matrix below. Actual result and status remain pending where no execution evidence was supplied.
 
-### 8.5 Authentication Testing
+### 7.5 Authentication Testing
 
 Planned scenarios cover registration, confirmation, login, logout, session refresh and redirect behavior.
 
-### 8.6 Authorization and Security Testing
+### 7.6 Authorization and Security Testing
 
 Planned scenarios cover student/admin separation, RLS reads/writes, private resource signed URLs, role immutability and duplicate/capacity protections.
 
-### 8.7 Database Testing
+### 7.7 Database Testing
 
 Schema-level checks include foreign keys, check constraints, unique constraints, timestamp triggers, profile creation and event-capacity triggers.
 
-### 8.8 Test Cases
+### 7.8 Test Cases
 
 The test-case table records expected outcomes without fabricating actual outcomes.
 
-## Chapter 9: Deployment and Demonstration
+## Chapter 8: Deployment and Demonstration
 
-### 9.1 Deployment Architecture
+### 8.1 Deployment Architecture
 
 The documented deployment target is a Next.js-compatible host such as Vercel connected to Supabase. This is an architecture/design statement, not proof of a completed production deployment.
 
-### 9.2 Environment Configuration
+### 8.2 Environment Configuration
 
 Local execution uses .env.local derived from .env.example. Public Supabase URL/key values are used by clients; secret keys are reserved for server-only seed/admin utilities.
 
-### 9.3 Database Setup
+### 8.3 Database Setup
 
 Run supabase/schema.sql in the Supabase SQL Editor, configure Auth, create storage buckets/policies and optionally run the seed script with a local SEED_PASSWORD.
 
-### 9.4 Application Setup
+### 8.4 Application Setup
 
 Install dependencies, configure environment variables and use npm run dev. The repository also documents build, start, lint, typecheck and security commands.
 
-### 9.5 Build and Execution
+### 8.5 Build and Execution
 
 The expected verification commands are npm run lint, npm run typecheck and npm run build. Their actual status should be recorded by the project team after execution.
 
-### 9.6 User Demonstration Workflow
+### 8.6 User Demonstration Workflow
 
 Register a student, sign in, update the profile, browse clubs, join a club, inspect an event, register/cancel, read announcements, upload a resource and add a comment.
 
-### 9.7 Admin Demonstration Workflow
+### 8.7 Admin Demonstration Workflow
 
 Sign in as an administrator, inspect platform statistics, create/edit/delete content, moderate resources, promote/demote a student and review event fill rates.
 
-### 9.8 Deployment Limitations
+### 8.8 Deployment Limitations
 
 No production URL, hosting log or deployed environment was supplied. Production readiness therefore depends on external environment setup, secrets management, domain/email configuration and operational monitoring.
 
-## Chapter 10: Conclusion and Future Scope
+## Chapter 9: Conclusion and Future Scope
 
-### 10.1 Conclusion
+### 9.1 Conclusion
 
 CampusHub demonstrates a cohesive campus portal built around a typed Next.js/Supabase architecture. Its core strength is the combination of convenient Server Actions with database-enforced authorization and integrity.
 
-### 10.2 Achievements
+### 9.2 Achievements
 
 The implemented baseline covers student and administrator flows, eight relational tables, private resource delivery, responsive UI states, reusable validation and an editable UML asset set.
 
-### 10.3 Current Limitations
+### 9.3 Current Limitations
 
 Production deployment evidence, automated UI test results, institutional SSO, notifications and advanced moderation/reporting are not established by the repository.
 
-### 10.4 Future Enhancements
+### 9.4 Future Enhancements
 
 Potential extensions include institutional SSO, email/push notifications, calendar integration, richer moderation/audit logs, search indexing, analytics dashboards, automated end-to-end tests, accessibility audits and managed production observability.
 
